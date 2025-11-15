@@ -1,12 +1,14 @@
-import { blue, red, reset } from '../colors';
+import { blue, red, reset } from '../utils/colors';
 import { WebSocket, WebSocketServer } from 'ws';
 import { Controller } from '../controller';
-import { playerController } from '../player/playerController';
+import { playerController } from '../player/';
+import { roomController } from '../room/roomController';
+import { ServerError } from '../server-Error';
 
 const PORT = 3000;
 export const wsServer = new WebSocketServer({ port: PORT });
 
-const controller = new Controller(playerController);
+const controller = new Controller(playerController, roomController);
 
 wsServer.on('listening', () => console.log(blue + `WebSocketServer start listening on port`, PORT));
 wsServer.on('open', () => console.log(blue + `Web socket server works on`, PORT));
@@ -15,7 +17,13 @@ wsServer.on('connection', (ws: WebSocket): void => {
     console.log('Ws connected: ', !ws.isPaused);
 
     ws.on('message', async (rawMessage) => {
-        controller.handleRequest(rawMessage, ws);
+        try {
+            controller.handleRequest(rawMessage, ws);
+        } catch (error) {
+            if (error instanceof ServerError) {
+                console.log(error.message);
+            }
+        }
     });
 
     ws.on('close', () => {

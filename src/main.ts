@@ -1,4 +1,4 @@
-import { reset, yellow } from './colors';
+import { reset, yellow } from './utils/colors';
 import { httpServer } from './http_server';
 import './ws-server/ws';
 import { wsServer } from './ws-server/ws';

@@ -1,13 +1,15 @@
 import { RawData } from 'ws';
-import { Message } from './types';
+import { Message } from '../types';
 import { isMessage } from './isMessage';
+import { ServerError } from '../server-Error';
 
 export const parse = (input: RawData): Message<unknown> => {
     const message: unknown = JSON.parse(input.toString());
     if (!isMessage(message)) {
-        throw new Error(`invalid input ${message}`);
+        throw new ServerError(`[JSON parse]: invalid input ${message}`);
     }
-    const data = JSON.parse(message.data);
+
+    const data = message.data === '' ? '' : JSON.parse(message.data);
     return {
         ...message,
         data,
