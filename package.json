@@ -5,7 +5,8 @@
     "main": "main.ts",
     "scripts": {
         "start": "nodemon src/main.ts",
-        "start:dev": "nodemon src/main.ts"
+        "start:dev": "nodemon src/main.ts",
+        "format": "prettier --write ./src"
     },
     "author": "Alena Yakimovich",
     "keywords": [],
@@ -14,6 +15,7 @@
         "@types/node": "^24.10.0",
         "@types/ws": "^8.18.1",
         "nodemon": "^3.1.10",
+        "prettier": "^3.6.2",
         "ts-loader": "^9.5.4",
         "ts-node": "^10.9.2",
         "typescript": "^5.9.3"
