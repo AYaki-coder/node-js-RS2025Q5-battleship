@@ -27,6 +27,10 @@ export class PlayerController {
         this.sender.send(winnersMessage, To.All);
     }
 
+    public async addWinCount(id: string): Promise<void> {
+        this.playerService.updateWins(id);
+    }
+
     private async register(data: RegInput): Promise<RegOutput> {
         const toOutput: RegOutput = { name: '', index: '', error: false, errorText: '' };
         const player = await this.playerService.get(data.name);

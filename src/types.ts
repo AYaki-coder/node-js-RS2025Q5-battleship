@@ -5,6 +5,7 @@ export enum Commands {
     StartGame = 'start_game',
     Turn = 'turn',
     Attack = 'attack',
+    RandomAttack = 'randomAttack',
     Finnish = 'finish',
     CreateRoom = 'create_room',
     UpdateRoom = 'update_room',
@@ -51,6 +52,49 @@ export interface RoomIndex {
 
 export enum To {
     All = 'all',
-    Room = 'room',
     Player = 'player',
+}
+
+export enum ShipType {
+    Small = 'small',
+    Medium = 'medium',
+    Large = 'large',
+    Huge = 'huge',
+}
+
+export enum Status {
+    Miss = 'miss',
+    Killed = 'killed',
+    Shot = 'shot',
+}
+
+export type CellStatus = Status | 'untouched';
+
+export interface Position {
+    x: number;
+    y: number;
+}
+
+export interface Ship {
+    position: Position;
+    direction: boolean;
+    length: number;
+    type: ShipType;
+}
+
+export interface GameInfo {
+    gameId: string;
+    indexPlayer: string;
+}
+
+export interface StartGame extends GameInfo {
+    ships: Ship[];
+}
+
+export interface AttackInput extends GameInfo, Position {}
+
+export interface AttackOutput {
+    position: Position;
+    currentPlayer: string;
+    status: Status;
 }

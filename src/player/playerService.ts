@@ -45,10 +45,10 @@ export class PlayerService {
         return await getById(id);
     }
 
-    async updateWins(id: string, wins: number) {
+    async updateWins(id: string) {
         const player = await getById(id);
         if (player) {
-            player.wins = wins;
+            player.wins += 1;
             await updatePlayer(player);
         }
     }

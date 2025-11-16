@@ -6,7 +6,7 @@ import { ServerError } from '../server-Error';
 export const parse = (input: RawData): Message<unknown> => {
     const message: unknown = JSON.parse(input.toString());
     if (!isMessage(message)) {
-        throw new ServerError(`[JSON parse]: invalid input ${message}`);
+        throw new ServerError(`[JSON parse]: invalid input ${input}`);
     }
 
     const data = message.data === '' ? '' : JSON.parse(message.data);

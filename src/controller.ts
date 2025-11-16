@@ -1,9 +1,19 @@
 import { RawData, WebSocket } from 'ws';
-import { Commands } from './types';
-import { magenta, reset, isRegInput, parse, isRoomIndex, createId } from './utils';
+import { AttackInput, Commands, GameInfo } from './types';
+import {
+    magenta,
+    reset,
+    isRegInput,
+    parse,
+    isRoomIndex,
+    createId,
+    isStartGame,
+    isGameInfo,
+} from './utils';
 import { RoomController } from './room/roomController';
 import { PlayerController } from './player';
 import { GameController } from './game/gameController';
+import { isAttack } from './utils/isAttackInput';
 
 export class Controller {
     private readonly gameStorage = new Map<string, GameController>();
@@ -37,18 +47,62 @@ export class Controller {
                 if (isRoomIndex(message.data)) {
                     const { indexRoom } = message.data;
                     const players = await this.roomController.add(ws, indexRoom);
-                    if (players) {
-                        const [leader] = players;
-                        const gameId = createId('game', leader);
-                        const game = new GameController(gameId, players);
-                        this.gameStorage.set(gameId, game);
-                        game.start();
-                    }
+                    this.createNewGame(players);
                 }
+                break;
+
+            case Commands.AddShips:
+                if (isStartGame(message.data)) {
+                    const { gameId, indexPlayer, ships } = message.data;
+                    const currentGame = this.gameStorage.get(gameId);
+
+                    currentGame?.addPlayerData(indexPlayer, ships);
+                    currentGame?.start();
+                }
+
+                break;
+
+            case Commands.Attack:
+                if (isAttack(message.data)) {
+                    await this.handleAttack(message.data);
+                }
+
+                break;
+
+            case Commands.RandomAttack:
+                if (isGameInfo(message.data)) {
+                    await this.handleAttack(message.data);
+                }
+
                 break;
 
             default:
                 break;
+        }
+    }
+
+    private createNewGame(players: [string, string] | null): void {
+        if (players) {
+            const [leader] = players;
+            const gameId = createId('game', leader);
+            const game = new GameController(gameId, players);
+            this.gameStorage.set(gameId, game);
+        }
+    }
+
+    private async handleAttack(data: AttackInput | GameInfo): Promise<void> {
+        const { gameId, indexPlayer } = data;
+        let position;
+        if (isAttack(data)) {
+            position = { x: data.x, y: data.y };
+        }
+        const currentGame = this.gameStorage.get(gameId);
+        currentGame?.attack(indexPlayer, position);
+        const winner = currentGame?.winner;
+        if (winner) {
+            this.gameStorage.delete(gameId);
+            await this.playerController.addWinCount(winner);
+            this.playerController.updateWinners();
         }
     }
 }
