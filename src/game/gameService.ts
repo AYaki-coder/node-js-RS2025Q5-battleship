@@ -1,6 +1,6 @@
 import { CellStatus, Position, Ship, Status } from '../types';
 
-export function getShipsPosition(ship: Ship): Position[] {
+export function getShipsPosition(ship: Ship | Omit<Ship, 'type'>): Position[] {
     const shipCells: Position[] = [];
     const {
         position: { x: startX },
@@ -43,7 +43,6 @@ export function createBoard(): CellStatus[][] {
 }
 
 export function changeCellStatus(status: Status, board: CellStatus[][], position: Position) {
-    console.log({ position, status });
     const { x, y } = position;
     const row = board[y];
     if (!row) return;
@@ -55,11 +54,15 @@ export function isShipKilled(shotShip: Position[], board: CellStatus[][]): boole
 }
 
 export function isCellShot(cell: Position, board: CellStatus[][]): boolean {
+    return cellHasStatus(Status.Shot, cell, board);
+}
+
+export function cellHasStatus(status: CellStatus, cell: Position, board: CellStatus[][]): boolean {
     const value = getCellValue(cell, board);
     if (!value) {
         return false;
     }
-    return value === Status.Shot;
+    return value === status;
 }
 
 export function getCellValue(position: Position, board: CellStatus[][]): CellStatus | undefined {
@@ -78,7 +81,6 @@ export function getNeighborCells(killedShip: Position[], board: CellStatus[][]):
         const startY = Math.max(firstCell.y - 1, 0);
         const lastY = Math.min(lastCell.y + 1, 9);
 
-        console.log({ startX, lastX, startY, lastY, firstCell, lastCell });
         for (let y = startY; y <= lastY; y++) {
             for (let x = startX; x <= lastX; x++) {
                 const cell = { x, y };
@@ -102,4 +104,35 @@ export function calcPosition(board: CellStatus[][]): Position {
         };
     } while (getCellValue(position, board) !== 'untouched');
     return position;
+}
+
+export function locateShips(): Position[][] {
+    const ships: Position[][] = [];
+    const maxLength = 4;
+    const minAmount = 1;
+    const board = createBoard();
+
+    for (let i = 0; i < maxLength; i++) {
+        const length = maxLength - i;
+        const amount = minAmount + i;
+        for (let k = minAmount; k <= amount; k++) {
+            let direction: boolean;
+            let position: Position;
+            let shipCells: Position[];
+
+            do {
+                direction = Math.random() < 0.5 ? true : false;
+                position = calcPosition(board);
+                shipCells = getShipsPosition({ position, direction, length });
+            } while (!shipCells.every((cell) => cellHasStatus('untouched', cell, board)));
+            getNeighborCells(shipCells, board);
+
+            shipCells.forEach((position) => {
+                changeCellStatus(Status.Killed, board, position);
+            });
+            ships.push(shipCells);
+        }
+    }
+
+    return ships;
 }

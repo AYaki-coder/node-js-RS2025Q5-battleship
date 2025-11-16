@@ -11,6 +11,7 @@ export enum Commands {
     UpdateRoom = 'update_room',
     AddToRoom = 'add_user_to_room',
     UpdateWinners = 'update_winners',
+    SinglePlay = 'single_play',
 }
 
 export interface Message<T> {

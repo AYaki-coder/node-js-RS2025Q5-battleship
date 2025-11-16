@@ -11,20 +11,20 @@ export class RoomController {
         private readonly sender: Sender,
     ) {}
 
-    async create(ws: WebSocket): Promise<void> {
+    public async create(ws: WebSocket): Promise<void> {
         let creatorId = this.storage.getPlayerIdBySocket(ws);
 
         await this.roomService.create(creatorId);
     }
 
-    async update(): Promise<void> {
+    public async update(): Promise<void> {
         const availableRooms = await this.roomService.getAvailableRooms();
         const outputMessage = this.sender.composeMessage(Commands.UpdateRoom, availableRooms);
 
         this.sender.send(outputMessage, To.All);
     }
 
-    async add(ws: WebSocket, roomIndex: string): Promise<[string, string] | null> {
+    public async add(ws: WebSocket, roomIndex: string): Promise<[string, string] | null> {
         const players: [string, string] = [
             await this.roomService.getIdByRoomId(roomIndex),
             this.storage.getPlayerIdBySocket(ws),
@@ -42,6 +42,12 @@ export class RoomController {
         this.roomService.deleteRoom(roomCreatorId);
         await this.update();
         return players;
+    }
+
+    public async deleteRoom(playerId: string) {
+        if (await this.roomService.hasRoom(playerId)) {
+            this.roomService.deleteRoom(playerId);
+        }
     }
 }
 

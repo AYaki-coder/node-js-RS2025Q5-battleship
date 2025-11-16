@@ -14,12 +14,15 @@ import { RoomController } from './room/roomController';
 import { PlayerController } from './player';
 import { GameController } from './game/gameController';
 import { isAttack } from './utils/isAttackInput';
+import { ConnectionStorage } from './connectionStorage';
+import { AI_NAME } from './constants';
 
 export class Controller {
     private readonly gameStorage = new Map<string, GameController>();
     constructor(
         private readonly playerController: PlayerController,
         private readonly roomController: RoomController,
+        private readonly storage: ConnectionStorage,
     ) {}
 
     async handleRequest(rawMessage: RawData, ws: WebSocket): Promise<void> {
@@ -47,7 +50,7 @@ export class Controller {
                 if (isRoomIndex(message.data)) {
                     const { indexRoom } = message.data;
                     const players = await this.roomController.add(ws, indexRoom);
-                    this.createNewGame(players);
+                    this.createNewGame(players, false);
                 }
                 break;
 
@@ -76,16 +79,25 @@ export class Controller {
 
                 break;
 
+            case Commands.SinglePlay:
+                if (typeof message.data === 'string') {
+                    const player = this.storage.getPlayerIdBySocket(ws);
+                    await this.roomController.deleteRoom(player);
+                    await this.roomController.update();
+                    this.createNewGame([player, AI_NAME], true);
+                }
+                break;
+
             default:
                 break;
         }
     }
 
-    private createNewGame(players: [string, string] | null): void {
+    private createNewGame(players: [string, string] | null, aiMode: boolean): void {
         if (players) {
             const [leader] = players;
             const gameId = createId('game', leader);
-            const game = new GameController(gameId, players);
+            const game = new GameController(gameId, players, aiMode);
             this.gameStorage.set(gameId, game);
         }
     }

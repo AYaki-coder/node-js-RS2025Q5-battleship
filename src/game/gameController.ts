@@ -1,3 +1,4 @@
+import { AI_NAME } from '../constants';
 import { sender } from '../sender';
 import { AttackOutput, CellStatus, Commands, Position, Ship, Status, To } from '../types';
 import {
@@ -9,6 +10,7 @@ import {
     getShipsPosition,
     getShotShip,
     isShipKilled,
+    locateShips,
 } from './gameService';
 
 export class GameController {
@@ -21,6 +23,7 @@ export class GameController {
     constructor(
         private readonly id: string,
         private readonly playerList: [string, string],
+        private readonly aiMode: boolean,
     ) {
         const createMessage = this.playerList.map((p) => ({ idGame: this.id, idPlayer: p }));
         this.send(Commands.CreateGame, createMessage);
@@ -36,6 +39,10 @@ export class GameController {
     }
 
     public start(): void {
+        if (this.aiMode) {
+            this.playerData[AI_NAME] = locateShips();
+            this.boards[AI_NAME] = createBoard();
+        }
         if (this.isReady()) {
             const startMessage = this.playerList.map((p) => ({
                 data: this.playerData[p],
@@ -46,6 +53,7 @@ export class GameController {
                 currentPlayer: this.currentPlayer,
             });
         }
+        this.attackAI();
     }
 
     public attack(indexPlayer: string, position?: Position): void {
@@ -67,6 +75,13 @@ export class GameController {
                     currentPlayer: this.currentPlayer,
                 });
             }
+            this.attackAI();
+        }
+    }
+
+    private attackAI(): void {
+        if (this.aiMode && this.currentPlayer === AI_NAME && !this.winner) {
+            setTimeout(() => this.attack(this.currentPlayer), 2000);
         }
     }
 
@@ -155,11 +170,18 @@ export class GameController {
     }
 
     private send<T>(command: Commands, data: T | T[]): void {
-        this.playerList.forEach((p, i) => {
-            const toSend = Array.isArray(data) ? data[i] : data;
-
+        if (this.aiMode) {
+            const [player] = this.playerList;
+            const toSend = Array.isArray(data) ? data[0] : data;
             const message = sender.composeMessage(command, toSend);
-            sender.send(message, To.Player, p);
-        });
+            sender.send(message, To.Player, player);
+        } else {
+            this.playerList.forEach((p, i) => {
+                const toSend = Array.isArray(data) ? data[i] : data;
+
+                const message = sender.composeMessage(command, toSend);
+                sender.send(message, To.Player, p);
+            });
+        }
     }
 }

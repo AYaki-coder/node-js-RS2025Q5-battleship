@@ -4,11 +4,12 @@ import { Controller } from '../controller';
 import { playerController } from '../player/';
 import { roomController } from '../room/roomController';
 import { ServerError } from '../server-Error';
+import { myStorage } from '../connectionStorage';
 
 const PORT = 3000;
 export const wsServer = new WebSocketServer({ port: PORT });
 
-const controller = new Controller(playerController, roomController);
+const controller = new Controller(playerController, roomController, myStorage);
 
 wsServer.on('listening', () => console.log(blue + `WebSocketServer start listening on port`, PORT));
 wsServer.on('open', () => console.log(blue + `Web socket server works on`, PORT));
